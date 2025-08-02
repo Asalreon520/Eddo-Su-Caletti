@@ -1,0 +1,147 @@
+# Paso 1: Importar librerías necesarias
+
+import cv2  # OpenCV: para procesamiento de imágenes
+import numpy as np  # Numpy: para operaciones matemáticas con matrices y arrays
+import matplotlib.pyplot as plt  # Matplotlib: para graficar imágenes e histogramas
+import urllib.request  # Para descargar imágenes desde una URL
+import ipywidgets as widgets  # Para crear controles interactivos en Jupyter/Colab
+from IPython.display import display, clear_output  # Para mostrar y limpiar elementos en la interfaz
+from google.colab import files  # Para cargar archivos desde la computadora en Google Colab
+from io import BytesIO  # Para manejar datos en formato de flujo de bytes
+
+# Paso 2: Función para procesar la imagen desde un array de bytes
+def procesar_imagen_desde_array(img_array):
+    try:
+        # Decodificar los bytes a una imagen en color usando OpenCV
+        img = cv2.imdecode(np.frombuffer(img_array, np.uint8), cv2.IMREAD_COLOR)
+
+        # Verificar si la imagen se cargó correctamente
+        if img is None:
+            print("No se pudo cargar la imagen.")
+            return
+
+        # Convertir la imagen a escala de grises
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+        # Mostrar la imagen original en gris y su histograma
+        plt.figure(figsize=(10, 4))  # Crear una figura de tamaño 10x4 pulgadas
+
+        plt.subplot(1, 2, 1)  # Primer gráfico: imagen original en gris
+        plt.title("Imagen original (gris)")
+        plt.imshow(gray, cmap='gray')
+        plt.axis('off')  # Ocultar los ejes
+
+        plt.subplot(1, 2, 2)  # Segundo gráfico: histograma de la imagen original
+        plt.title("Histograma original")
+        plt.hist(gray.ravel(), bins=256, range=[0, 256], color='gray')
+        plt.tight_layout()
+        plt.show()
+
+        # Expansión del histograma (estiramiento del contraste)
+        min_val = np.min(gray)  # Valor mínimo de intensidad
+        max_val = np.max(gray)  # Valor máximo de intensidad
+
+        # Aplicar la fórmula de estiramiento de contraste
+        stretched = ((gray - min_val) / (max_val - min_val) * 255).astype(np.uint8)
+
+        # Mostrar la imagen con histograma expandido y su histograma
+        plt.figure(figsize=(10, 4))
+
+        plt.subplot(1, 2, 1)
+        plt.title("Imagen con histograma expandido")
+        plt.imshow(stretched, cmap='gray')
+        plt.axis('off')
+
+        plt.subplot(1, 2, 2)
+        plt.title("Histograma expandido")
+        plt.hist(stretched.ravel(), bins=256, range=[0, 256], color='gray')
+        plt.tight_layout()
+        plt.show()
+
+        # Ecualización del histograma para mejorar el contraste
+        equalized = cv2.equalizeHist(gray)
+
+        # Mostrar la imagen ecualizada y su histograma
+        plt.figure(figsize=(10, 4))
+
+        plt.subplot(1, 2, 1)
+        plt.title("Imagen ecualizada")
+        plt.imshow(equalized, cmap='gray')
+        plt.axis('off')
+
+        plt.subplot(1, 2, 2)
+        plt.title("Histograma ecualizado")
+        plt.hist(equalized.ravel(), bins=256, range=[0, 256], color='gray')
+        plt.tight_layout()
+        plt.show()
+
+    except Exception as e:
+        # Mostrar mensaje de error en caso de excepción
+        print(f"Error: {e}")
+
+# Paso 3: Función para procesar imagen desde una URL
+def procesar_desde_url(url):
+    try:
+        # Descargar imagen desde la URL
+        resp = urllib.request.urlopen(url)
+
+        # Leer el contenido como bytes
+        img_array = resp.read()
+
+        # Llamar a la función de procesamiento
+        procesar_imagen_desde_array(img_array)
+
+    except Exception as e:
+        # En caso de error al descargar o procesar
+        print(f"Error al cargar desde URL: {e}")
+
+# Paso 4: Función para subir imagen desde el equipo
+def subir_desde_pc(b):
+    # Limpiar la salida anterior
+    clear_output(wait=True)
+
+    # Volver a mostrar los widgets de entrada
+    display(url_input, boton_url, boton_pc)
+
+    # Abrir el cuadro de carga de archivos
+    uploaded = files.upload()
+
+    # Procesar cada archivo subido (aunque se espera uno)
+    for filename in uploaded:
+        img_bytes = uploaded[filename]  # Obtener los bytes del archivo
+        procesar_imagen_desde_array(img_bytes)  # Procesar la imagen
+
+# Paso 5: Crear interfaz de usuario con widgets
+# Campo de texto para ingresar URL de imagen
+url_input = widgets.Text(
+    value='',  # Valor inicial vacío
+    placeholder='Pega aquí la URL de la imagen',  # Texto sugerido
+    description='URL:',  # Etiqueta del campo
+    layout=widgets.Layout(width='90%')  # Ancho del campo
+)
+
+# Botón para cargar imagen desde URL
+boton_url = widgets.Button(
+    description='Cargar desde URL',  # Texto del botón
+    button_style='success'  # Estilo verde
+)
+
+# Botón para subir imagen desde la computadora
+boton_pc = widgets.Button(
+    description='Subir desde PC',  # Texto del botón
+    button_style='info'  # Estilo azul
+)
+
+# Evento al hacer clic en el botón de URL
+def on_click_url(b):
+    clear_output(wait=True)  # Limpiar salida anterior
+    display(url_input, boton_url, boton_pc)  # Mostrar de nuevo los controles
+    if url_input.value:  # Si el campo no está vacío
+        procesar_desde_url(url_input.value)  # Procesar desde la URL ingresada
+
+# Asociar botones a sus respectivas funciones
+boton_url.on_click(on_click_url)
+boton_pc.on_click(subir_desde_pc)
+
+# Mostrar interfaz al usuario (campo + botones)
+display(url_input, boton_url, boton_pc)v
